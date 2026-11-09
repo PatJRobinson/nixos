@@ -305,6 +305,7 @@ in {
     [
       ./modules/brave.nix
       ./modules/firefox.nix
+      ./modules/obs.nix
     ]
     ++ pkgs.lib.optional softlight ./modules/softlight.nix
     ++ pkgs.lib.optionals (wm.type == "hypr") [
