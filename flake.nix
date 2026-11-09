@@ -42,9 +42,10 @@
         extraModules ? [],
         extraPackageNames ? [],
         enableDocker ? true,
+        enableObs ? true,
         flatpakConfig ? {enable = false;},
       }: {
-        inherit hostName hardwareConfigurationFile channel flakePath defaultUserName gpuSupport theme hostParams firewallCfg extraModules extraPackageNames enableDocker flatpakConfig;
+        inherit hostName hardwareConfigurationFile channel flakePath defaultUserName gpuSupport theme hostParams firewallCfg extraModules extraPackageNames enableDocker enableObs flatpakConfig;
         hm =
           if channel == "26.05"
           then home-manager-26-05
@@ -75,6 +76,7 @@
                   _module.args.homeManagerPkg = hm.packages.${system}.home-manager;
                   _module.args.firewallCfg = firewallCfg;
                   _module.args.enableDocker = enableDocker;
+                  _module.args.enableObs = enableObs;
                   _module.args.extraPackageNames = extraPackageNames;
                   _module.args.flatpakConfig = flatpakConfig;
                 })
