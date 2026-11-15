@@ -113,8 +113,6 @@ in {
         unzip
 
         tmux
-        zig
-        zls
       ]
       ++ [codexPackage codexWork]
       ++ pkgs.lib.optional neovimLocal neovim;
