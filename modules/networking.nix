@@ -9,4 +9,5 @@
 
   # Enable networking
   networking.networkmanager.enable = true;
+  services.avahi.nssmdns4 = true;
 }
