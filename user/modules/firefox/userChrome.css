@@ -1,5 +1,6 @@
 /* Qute-inspired Dayfox: slim tabs above the page, current URL below it.
- * Ctrl+L or hovering the bottom bar reveals Firefox's full toolbar. */
+ * Ctrl+L or hovering the bottom bar reveals Firefox's full toolbar.
+ * Pending site prompts use Firefox's normal top-toolbar placement. */
 :root {
   --dayfox-bg: @background@;
   --dayfox-surface: @surface@;
@@ -82,20 +83,22 @@
 
 /* Fixed positioning lets us move just the navigation row out of the toolbox.
  * Reserve its space so it cannot cover page content or Tridactyl's command line. */
-:root:not([inFullscreen]):not([inDOMFullscreen]) #browser {
+:root:not([inFullscreen], [inDOMFullscreen], [customizing], :has(#notification-popup-box .notification-anchor-icon[showing])) #browser {
   margin-bottom: var(--dayfox-bar-height) !important;
 }
-:root:not([customizing]) #nav-bar {
+#nav-bar {
+  height: var(--dayfox-bar-height) !important;
+  min-height: var(--dayfox-bar-height) !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+:root:not([customizing]) #nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) {
   position: fixed !important;
   bottom: 0 !important;
   inset-inline: 0 !important;
   width: 100% !important;
-  height: var(--dayfox-bar-height) !important;
-  min-height: var(--dayfox-bar-height) !important;
-  padding: 0 !important;
   border-top: 1px solid var(--dayfox-border) !important;
   box-shadow: none !important;
-  overflow: visible !important;
   z-index: 10 !important;
 }
 
@@ -162,6 +165,7 @@
 #identity-box,
 #identity-icon-box,
 #identity-permission-box,
+#notification-popup-box,
 #tracking-protection-icon-container,
 .urlbar-page-action {
   min-height: 0 !important;
@@ -172,8 +176,8 @@
   background-color: transparent !important;
 }
 
-/* Keep identity/security visible; reveal navigation, permissions, extension and
- * menu controls on hover or keyboard focus. No need to unhide CSS to use Sync. */
+/* Keep identity, security and site permission controls visible.
+ * Reveal navigation, extension and menu buttons on hover or keyboard focus. */
 :root:not([customizing]) #nav-bar:not(:hover):not(:focus-within):not(:has([open="true"]))
   :is(#back-button, #forward-button, #stop-reload-button, #home-button,
       #downloads-button, #fxa-toolbar-menu-button, #unified-extensions-button,
@@ -183,13 +187,13 @@
   visibility: collapse !important;
 }
 
-/* Autocomplete must grow upwards from the bottom URL bar. */
-#urlbar[breakout][breakout-extend] {
+/* Autocomplete grows upwards when the URL bar is at the bottom. */
+#nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) #urlbar[breakout][breakout-extend] {
   top: auto !important;
   bottom: 0 !important;
   margin: 0 !important;
 }
-#urlbar .urlbarView {
+#nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) #urlbar .urlbarView {
   position: absolute !important;
   bottom: 100% !important;
   inset-inline: 0 !important;
