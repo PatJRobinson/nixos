@@ -131,6 +131,8 @@ in {
         "tridactyl.vim@cmcaine.co.uk" = extension "tridactyl-vim";
         "uBlock0@raymondhill.net" = extension "ublock-origin";
         "myallychou@gmail.com" = extension "youtube-recommended-videos";
+        # https://bitwarden.com/help/browserext-deploy/#tab-firefox-5TbgYCOzy6pf5owJ6YdQfa
+        "446900e4-71c2-419f-a6a7-df9c091e268b" = extension "bitwarden-password-manager";
       };
       "3rdparty".Extensions."uBlock0@raymondhill.net" = {
         userSettings = [
