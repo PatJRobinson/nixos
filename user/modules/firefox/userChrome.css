@@ -139,7 +139,8 @@
 }
 #urlbar-background,
 #urlbar-background::before,
-#urlbar-background::after {
+#urlbar-background::after,
+#urlbar > .urlbar-background {
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -154,6 +155,8 @@
   background: transparent !important;
 }
 #urlbar-input {
+  color: var(--dayfox-fg) !important;
+  caret-color: var(--dayfox-fg) !important;
   font-family: var(--dayfox-ui-font) !important;
   font-size: 12px !important;
   line-height: 16px !important;
@@ -193,15 +196,25 @@
   bottom: 0 !important;
   margin: 0 !important;
 }
-#nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) #urlbar .urlbarView {
+#nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) #urlbar .urlbarView:not([popover]) {
   position: absolute !important;
   bottom: 100% !important;
+}
+/* Firefox anchors the popover to the input. Place it above the bottom toolbar. */
+#nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) #urlbar .urlbarView:popover-open {
+  position-area: block-start center !important;
+  inset-block: auto !important;
+}
+#nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) #urlbar .urlbarView {
   inset-inline: 0 !important;
   width: auto !important;
   margin: 0 !important;
   background: var(--dayfox-bg) !important;
   border: 1px solid var(--dayfox-border) !important;
   border-radius: 0 !important;
+}
+#nav-bar:not(:has(#notification-popup-box .notification-anchor-icon[showing])) #urlbar .urlbarView-background {
+  display: none !important;
 }
 
 /* Link destinations sit above the URL row. */
