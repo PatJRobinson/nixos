@@ -38,11 +38,12 @@
     (builtins.readFile ./firefox/startpage.html));
   startPage = pkgs.writeTextDir "index.html" startPageHtml;
 
-  profile = name: id: {
+  profile = name: id: {extensions ? []}: {
     inherit id;
     isDefault = id == 0;
     # A dedicated path avoids taking over an existing Firefox profile's files.
     path = "nix-${name}";
+    extensions.packages = extensions;
     userChrome = dayfox (builtins.readFile ./firefox/userChrome.css);
     userContent = dayfox (builtins.readFile ./firefox/userContent.css);
     settings = {
@@ -108,21 +109,30 @@
     installation_mode = "force_installed";
     default_area = "menupanel";
   };
+
+  unhook = pkgs.runCommand "firefox-addon-youtube-recommended-videos" {
+    addonId = "myallychou@gmail.com";
+    src = pkgs.fetchurl {
+      url = "https://addons.mozilla.org/firefox/downloads/file/4733035/youtube_recommended_videos-1.6.9.xpi";
+      hash = "sha256-Rrv0C3gazjI3cf8ZPF3ieFtBDV2INkH48Hw5Oo+W1pw=";
+    };
+  } ''
+    install -Dm644 "$src" "$out/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}/$addonId.xpi"
+  '';
 in {
   programs.firefox = {
     enable = true;
     configPath = ".mozilla/firefox";
     nativeMessagingHosts = [pkgs.tridactyl-native];
     profiles = {
-      personal = profile "personal" 0;
-      work = profile "work" 1;
-      google = profile "google" 2;
-      uwe-student = profile "uwe-student" 3;
-      uwe-staff = profile "uwe-staff" 4;
-      calyo = profile "calyo" 5;
+      personal = profile "personal" 0 {};
+      work = profile "work" 1 {};
+      google = profile "google" 2 {extensions = [unhook];};
+      uwe-student = profile "uwe-student" 3 {};
+      uwe-staff = profile "uwe-staff" 4 {};
+      calyo = profile "calyo" 5 {};
     };
-    # Install signed AMO extensions and let Firefox update them independently of
-    # rebuilds. This is deliberate for timely YouTube blocking fixes.
+    # Firefox installs and updates enabled extensions from Mozilla Add-ons.
     policies = {
       DisableTelemetry = true;
       DisableFirefoxStudies = true;
@@ -130,9 +140,8 @@ in {
       ExtensionSettings = {
         "tridactyl.vim@cmcaine.co.uk" = extension "tridactyl-vim";
         "uBlock0@raymondhill.net" = extension "ublock-origin";
-        "myallychou@gmail.com" = extension "youtube-recommended-videos";
         # https://bitwarden.com/help/browserext-deploy/#tab-firefox-5TbgYCOzy6pf5owJ6YdQfa
-        "446900e4-71c2-419f-a6a7-df9c091e268b" = extension "bitwarden-password-manager";
+        "{446900e4-71c2-419f-a6a7-df9c091e268b}" = extension "bitwarden-password-manager";
       };
       "3rdparty".Extensions."uBlock0@raymondhill.net" = {
         userSettings = [
