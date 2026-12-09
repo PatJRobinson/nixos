@@ -28,6 +28,10 @@
   }: let
     system = "x86_64-linux";
   in {
+    packages.${system}.neovim-terminal-yank = import ./user/neovim/package.nix {
+      pkgs = nixpkgs-26-05.legacyPackages.${system};
+    };
+
     lib = {
       mkHostCfg = {
         hostName,

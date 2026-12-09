@@ -1,0 +1,263 @@
+diff --git a/src/nvim/register.c b/src/nvim/register.c
+index 5887f92..bc4a59d 100644
+--- a/src/nvim/register.c
++++ b/src/nvim/register.c
+@@ -1003,6 +1003,35 @@ static void yank_copy_line(yankreg_T *reg, struct block_def *bd, size_t y_idx,
+   reg->y_array[y_idx].size = (size_t)(pnew - reg->y_array[y_idx].data);
+ }
+ 
++/// Join the selected terminal rows connected by soft wraps before register append
++/// or clipboard handling. Blockwise selections still use screen columns.
++static void yank_join_terminal_wraps(yankreg_T *reg, linenr_T first)
++{
++  size_t dest = 0;
++  for (size_t start = 0; start < reg->y_size;) {
++    size_t end = start + 1;
++    size_t length = reg->y_array[start].size;
++    while (end < reg->y_size
++           && terminal_line_continues(curbuf->terminal, first + (linenr_T)end)) {
++      length += reg->y_array[end++].size;
++    }
++    String line = reg->y_array[start];
++    if (end > start + 1) {
++      line = cbuf_as_string(xmallocz(length), length);
++      size_t offset = 0;
++      for (size_t i = start; i < end; i++) {
++        String part = reg->y_array[i];
++        memcpy(line.data + offset, part.data, part.size);
++        offset += part.size;
++        xfree(part.data);
++      }
++    }
++    reg->y_array[dest++] = line;
++    start = end;
++  }
++  reg->y_size = dest;
++}
++
+ void op_yank_reg(oparg_T *oap, bool message, yankreg_T *reg, bool append)
+ {
+   yankreg_T newreg;  // new yank register when appending
+@@ -1078,6 +1107,11 @@ void op_yank_reg(oparg_T *oap, bool message, yankreg_T *reg, bool append)
+     }
+   }
+ 
++  if (oap->op_type == OP_YANK && curbuf->terminal && yank_type != kMTBlockWise) {
++    yank_join_terminal_wraps(reg, yankendlnum - (linenr_T)yanklines + 1);
++    yanklines = reg->y_size;
++  }
++
+   if (curr != reg) {      // append the new block to the old block
+     size_t j;
+     String *new_ptr = xmalloc(sizeof(String) * (curr->y_size + reg->y_size));
+diff --git a/src/nvim/terminal.c b/src/nvim/terminal.c
+index 004a002..3afcb41 100644
+--- a/src/nvim/terminal.c
++++ b/src/nvim/terminal.c
+@@ -139,6 +139,7 @@ static bool refresh_pending = false;
+ 
+ typedef struct {
+   size_t cols;
++  bool continuation;
+   VTermScreenCell cells[];
+ } ScrollbackLine;
+ 
+@@ -1695,7 +1696,7 @@ static int term_theme(bool *dark, void *data)
+ /// giving us a chance to store it.
+ ///
+ /// Code adapted from pangoterm.
+-static int term_sb_push(int cols, const VTermScreenCell *cells, void *data)
++static int term_sb_push(int cols, const VTermScreenCell *cells, bool continuation, void *data)
+ {
+   Terminal *term = data;
+ 
+@@ -1741,6 +1742,7 @@ static int term_sb_push(int cols, const VTermScreenCell *cells, void *data)
+   }
+ 
+   memcpy(sbrow->cells, cells, sizeof(cells[0]) * c);
++  sbrow->continuation = continuation;
+   if (!term->synchronized_output) {
+     set_put(ptr_t, &invalidated_terminals, term);
+   }
+@@ -1753,7 +1755,7 @@ static int term_sb_push(int cols, const VTermScreenCell *cells, void *data)
+ /// @param cols
+ /// @param cells  VTerm state to update.
+ /// @param data   Terminal
+-static int term_sb_pop(int cols, VTermScreenCell *cells, void *data)
++static int term_sb_pop(int cols, VTermScreenCell *cells, bool *continuation, void *data)
+ {
+   Terminal *term = data;
+ 
+@@ -1768,6 +1770,7 @@ static int term_sb_pop(int cols, VTermScreenCell *cells, void *data)
+   }
+ 
+   ScrollbackLine *sbrow = term->sb_buffer[0];
++  *continuation = sbrow->continuation;
+   term->sb_current--;
+   // Forget the "popped" row by shifting the rest onto it.
+   memmove(term->sb_buffer, term->sb_buffer + 1,
+@@ -2583,7 +2586,8 @@ static void refresh_scrollback(Terminal *term, buf_T *buf)
+     // became full and libvterm had to push all rows up. Convert the first
+     // pending scrollback row into a string and append it just above the visible
+     // section of the buffer.
+-    fetch_row(term, -term->sb_pending, width);
++    const ScrollbackLine *line = term->sb_buffer[term->sb_pending - 1];
++    fetch_row(term, -term->sb_pending, (int)line->cols);
+     int buf_index = buf->b_ml.ml_line_count - old_height;
+     ml_append_buf(buf, buf_index, term->textbuf, 0, false);
+     appended_lines_buf(buf, buf_index, 1);
+@@ -2691,6 +2695,26 @@ static int linenr_to_row(Terminal *term, int linenr)
+   return linenr - (int)term->sb_current - 1;
+ }
+ 
++/// Whether this buffer row continues the preceding row after a terminal wrap.
++bool terminal_line_continues(Terminal *term, linenr_T lnum)
++{
++  // The emulator's rows and the buffer's rows must describe the same screen.
++  if (term->sb_pending || term->sb_deleted != term->old_sb_deleted
++      || term->invalid_start < term->invalid_end || term->pending.resize) {
++    return false;
++  }
++  int row = linenr_to_row(term, lnum);
++  if (row < 0) {
++    return term->sb_buffer[-row - 1]->continuation;
++  }
++  int height;
++  vterm_get_size(term->vt, &height, NULL);
++  if (row >= height || (row == 0 && term->in_altscreen)) {
++    return false;
++  }
++  return vterm_state_get_lineinfo(vterm_obtain_state(term->vt), row)->continuation;
++}
++
+ static bool is_focused(Terminal *term)
+ {
+   return State & MODE_TERMINAL && curbuf->terminal == term;
+diff --git a/src/nvim/vterm/screen.c b/src/nvim/vterm/screen.c
+index 99c8e61..5bb6129 100644
+--- a/src/nvim/vterm/screen.c
++++ b/src/nvim/vterm/screen.c
+@@ -151,28 +151,33 @@ static int putglyph(VTermGlyphInfo *info, VTermPos pos, void *user)
+   return 1;
+ }
+ 
+-static void sb_pushline_from_row(VTermScreen *screen, int row)
++static void sb_pushline_from_row(VTermScreen *screen, int row, bool continuation)
+ {
+   VTermPos pos = { .row = row };
+   for (pos.col = 0; pos.col < screen->cols; pos.col++) {
+     vterm_screen_get_cell(screen, pos, screen->sb_buffer + pos.col);
+   }
+ 
+-  (screen->callbacks->sb_pushline)(screen->cols, screen->sb_buffer, screen->cbdata);
++  screen->callbacks->sb_pushline(screen->cols, screen->sb_buffer, continuation, screen->cbdata);
+ }
+ 
+-static int moverect_internal(VTermRect dest, VTermRect src, void *user)
++static void sb_prescroll(VTermRect rect, int downward, int rightward, void *user)
+ {
+   VTermScreen *screen = user;
+-
+   if (screen->callbacks && screen->callbacks->sb_pushline
+-      && dest.start_row == 0 && dest.start_col == 0           // starts top-left corner
+-      && dest.end_col == screen->cols                         // full width
+-      && screen->buffer == screen->buffers[BUFIDX_PRIMARY]) {  // not altscreen
+-    for (int row = 0; row < src.start_row; row++) {
+-      sb_pushline_from_row(screen, row);
++      && rect.start_row == 0 && rect.start_col == 0 && rect.end_col == screen->cols
++      && downward > 0 && downward < rect.end_row && rightward == 0
++      && screen->buffer == screen->buffers[BUFIDX_PRIMARY]) {
++    for (int row = 0; row < downward; row++) {
++      const VTermLineInfo *info = vterm_state_get_lineinfo(screen->state, row);
++      sb_pushline_from_row(screen, row, info->continuation);
+     }
+   }
++}
++
++static int moverect_internal(VTermRect dest, VTermRect src, void *user)
++{
++  VTermScreen *screen = user;
+ 
+   int cols = src.end_col - src.start_col;
+   int downward = src.start_row - dest.start_row;
+@@ -620,7 +625,9 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
+         new_col++;
+       }
+ 
+-      new_lineinfo[new_row].continuation = (new_row > new_row_start);
++      new_lineinfo[new_row].continuation = new_row > new_row_start
++                                           || (old_lineinfo
++                                               && old_lineinfo[old_row_start].continuation);
+     }
+ 
+     old_row = old_row_start - 1;
+@@ -645,7 +652,7 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
+     // Push spare lines to scrollback buffer
+     if (screen->callbacks && screen->callbacks->sb_pushline) {
+       for (int row = 0; row <= old_row; row++) {
+-        sb_pushline_from_row(screen, row);
++        sb_pushline_from_row(screen, row, old_lineinfo && old_lineinfo[row].continuation);
+       }
+     }
+     if (active) {
+@@ -656,9 +663,12 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
+       && screen->callbacks && screen->callbacks->sb_popline) {
+     // Try to backfill rows by popping scrollback buffer
+     while (new_row >= 0) {
+-      if (!(screen->callbacks->sb_popline(old_cols, screen->sb_buffer, screen->cbdata))) {
++      bool continuation = false;
++      if (!screen->callbacks->sb_popline(old_cols, screen->sb_buffer, &continuation,
++                                        screen->cbdata)) {
+         break;
+       }
++      new_lineinfo[new_row].continuation = continuation;
+ 
+       VTermPos pos = { .row = new_row };
+       for (pos.col = 0; pos.col < old_cols && pos.col < new_cols;
+@@ -860,6 +870,7 @@ static VTermStateCallbacks state_cbs = {
+   .theme = &theme,
+   .setlineinfo = &setlineinfo,
+   .sb_clear = &sb_clear,
++  .sb_prescroll = &sb_prescroll,
+ };
+ 
+ static VTermScreen *screen_new(VTerm *vt)
+diff --git a/src/nvim/vterm/state.c b/src/nvim/vterm/state.c
+index fe5a002..cfa5e1d 100644
+--- a/src/nvim/vterm/state.c
++++ b/src/nvim/vterm/state.c
+@@ -162,6 +162,11 @@ static void scroll(VTermState *state, VTermRect rect, int downward, int rightwar
+     rightward = -cols;
+   }
+ 
++  // Capture outgoing rows before advancing their line info.
++  if (state->callbacks && state->callbacks->sb_prescroll) {
++    state->callbacks->sb_prescroll(rect, downward, rightward, state->cbdata);
++  }
++
+   // Update lineinfo if full line
+   if (rect.start_col == 0 && rect.end_col == state->cols && rightward == 0) {
+     int height = rect.end_row - rect.start_row - abs(downward);
+diff --git a/src/nvim/vterm/vterm_defs.h b/src/nvim/vterm/vterm_defs.h
+index 7d6dbc3..a2fb4ae 100644
+--- a/src/nvim/vterm/vterm_defs.h
++++ b/src/nvim/vterm/vterm_defs.h
+@@ -122,8 +122,8 @@ typedef struct {
+   int (*bell)(void *user);
+   int (*resize)(int rows, int cols, void *user);
+   int (*theme)(bool *dark, void *user);
+-  int (*sb_pushline)(int cols, const VTermScreenCell *cells, void *user);
+-  int (*sb_popline)(int cols, VTermScreenCell *cells, void *user);
++  int (*sb_pushline)(int cols, const VTermScreenCell *cells, bool continuation, void *user);
++  int (*sb_popline)(int cols, VTermScreenCell *cells, bool *continuation, void *user);
+   int (*sb_clear)(void *user);
+ } VTermScreenCallbacks;
+ 
+@@ -282,6 +282,7 @@ typedef struct {
+   int (*setlineinfo)(int row, const VTermLineInfo *newinfo, const VTermLineInfo *oldinfo,
+                      void *user);
+   int (*sb_clear)(void *user);
++  void (*sb_prescroll)(VTermRect rect, int rows, int cols, void *user);
+ } VTermStateCallbacks;
+ 
+ typedef struct {

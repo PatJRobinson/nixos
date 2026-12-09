@@ -294,6 +294,7 @@ in {
         then {enable = false;}
         else {
           enable = true;
+          package = import ./neovim/package.nix {inherit pkgs;};
           withRuby = false;
           withPython3 = false;
           plugins = with pkgs.vimPlugins; [
