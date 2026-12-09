@@ -39,8 +39,7 @@
         FZF_COMPLETION_OPTS="''${FZF_COMPLETION_OPTS:+$FZF_COMPLETION_OPTS }--select-1"
         # Only local sessions establish the preference. Remote shells must
         # inherit it from the original terminal through SSH's SendEnv.
-        if [[ -n ''${NVIM:-} || -n ''${NVIM_LISTEN_ADDRESS:-} ||
-              ''${FLYLINE_DISABLE:-0} == 1 ]]; then
+        if [[ ''${FLYLINE_DISABLE:-0} == 1 ]]; then
           export FLYLINE_ENABLE=0
         elif [[ -z ''${SSH_CONNECTION:-} && -z ''${SSH_TTY:-} ]]; then
           export FLYLINE_ENABLE="''${FLYLINE_ENABLE:-1}"
@@ -49,13 +48,16 @@
       ''
       (lib.mkOrder 2000 ''
         ${lib.optionalString enableFlyline ''
-          # Unknown SSH clients and Neovim terminals fall back to Readline.
+          # Unknown SSH clients fall back to Readline.
           # FLYLINE_DISABLE=1 overrides the inherited preference.
           if [[ $- == *i* && $TERM != dumb && -t 0 && -t 1 &&
                 ''${FLYLINE_ENABLE:-0} == 1 &&
-                -z ''${NVIM:-} && -z ''${NVIM_LISTEN_ADDRESS:-} &&
                 ''${FLYLINE_DISABLE:-0} != 1 ]]; then
             if enable -f ${flylinePackage}/lib/libflyline.so flyline; then
+              if [[ -n ''${NVIM:-} || -n ''${NVIM_LISTEN_ADDRESS:-} ]]; then
+                # Neovim does not restore the cursor after Flyline draws prompt markers.
+                flyline --enable-extended-key-codes false --send-shell-integration-codes none
+              fi
               flyline mouse --mode disabled
               # Use the terminal's normal cursor instead of Flyline's fading animation.
               flyline set-cursor --backend terminal

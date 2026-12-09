@@ -24,9 +24,9 @@
 
   darkMode = false;
   ghosttyTheme =
-    if darkMode
-    then "Dark"
-    else "Light";
+    if darkMode && !softlight
+    then "Gruvbox Dark Hard"
+    else "Gruvbox Light Hard";
 
   neovimRepo = pkgs.fetchFromGitHub {
     owner = "PatJRobinson";
@@ -151,7 +151,7 @@ in {
         # set gruvbox theme
         ".config/ghostty/config".text = ''
           ${''
-            theme = Gruvbox ${ghosttyTheme} Hard
+            theme = ${ghosttyTheme}
              app-notifications = no-clipboard-copy
           ''}
         '';
@@ -192,6 +192,25 @@ in {
         ".config/nvim".source = neovimRepo;
       };
   };
+
+  xdg.dataFile."nvim/site/plugin/ghostty-palette.lua".text = ''
+    local palette = {}
+    for line in io.lines('${pkgs.ghostty}/share/ghostty/themes/${ghosttyTheme}') do
+      local index, color = line:match('^palette%s*=%s*(%d+)=(#%x%x%x%x%x%x)%s*$')
+      if index and tonumber(index) < 16 then
+        palette['terminal_color_' .. index] = color
+      end
+    end
+
+    vim.api.nvim_create_autocmd('TermOpen', {
+      group = vim.api.nvim_create_augroup('GhosttyPalette', { clear = true }),
+      callback = function(event)
+        for name, color in pairs(palette) do
+          vim.b[event.buf][name] = color
+        end
+      end,
+    })
+  '';
 
   systemd.user.services.pipewire = {
     Unit = {Description = "PipeWire Multimedia Service";};

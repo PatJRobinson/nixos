@@ -35,11 +35,18 @@ clients and servers also forward/accept it. `ssh -J` preserves the direct
 client-to-destination SSH connection and needs no preference handling on the jump
 host.
 
-Neovim's embedded terminals use Readline. For a temporary opt-out, run
+Neovim's embedded terminals use Flyline with legacy key codes and shell
+integration escape codes disabled to prevent prompt redraws overwriting output.
+For a temporary opt-out, run
 `FLYLINE_DISABLE=1 bash` or `FLYLINE_DISABLE=1 ssh HOST`; the flag is inherited by
 child shells and forwarded by SSH. Run `enable -d flyline` to disable Flyline in
 an already-running shell. After applying this configuration, run `exec bash`
 in an existing SSH session and reopen any existing Neovim terminal buffers.
+
+To yank a long command without the line breaks added by terminal wrapping,
+run `history -p '!!' | nvim -` in Bash. This opens the previous history
+entry in a text buffer, where a long logical line can be yanked with `yy`.
+Replace `!!` with `!123` for an older entry numbered 123 in `history`.
 
 The existing fzf, direnv, lsd and Yazi Home Manager modules also integrate with
 Bash. Custom functions live in functions.sh and are shared with Zsh.
