@@ -90,13 +90,17 @@
     settings = {
       # Match the custom p10k theme: transparent, compact, no powerline blocks.
       add_newline = false;
-      format = "$os$directory$git_branch$git_status$character";
+      format = "$os$hostname$directory$git_branch$git_status$character";
       right_format = "$status$cmd_duration$jobs$direnv$python$nodejs$terraform$kubernetes$aws$azure$gcloud$nix_shell$time";
       os = {
         disabled = false;
         format = "[$symbol]($style) ";
         style = "none";
         symbols.NixOS = "";
+      };
+      hostname = {
+        ssh_only = false;
+        format = "[$hostname]($style) ";
       };
       directory = {
         style = "250";
