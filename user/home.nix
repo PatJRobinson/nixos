@@ -53,6 +53,11 @@
     then ./wallpapers-dark
     else ./wallpapers-light;
 in {
+  xdg.configFile."flameshot/flameshot.ini".text = ''
+    [General]
+    useGrimAdapter=true
+  '';
+
   home = {
     username = userName;
     homeDirectory = "/home/${userName}";
