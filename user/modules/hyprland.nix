@@ -306,6 +306,12 @@ in {
     bind = $mainMod, k, movefocus, u
     bind = $mainMod, j, movefocus, d
 
+    # Navigate the grid around each numbered workspace.
+    bind = $mainMod, LEFT, exec, ~/.config/hypr/scripts/workspace-grid.sh left
+    bind = $mainMod, RIGHT, exec, ~/.config/hypr/scripts/workspace-grid.sh right
+    bind = $mainMod, UP, exec, ~/.config/hypr/scripts/workspace-grid.sh up
+    bind = $mainMod, DOWN, exec, ~/.config/hypr/scripts/workspace-grid.sh down
+
     # Switch workspaces with mainMod + [0-9]
     bind = $mainMod, 1, workspace, 1
     bind = $mainMod, 2, workspace, 2
