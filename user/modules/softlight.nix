@@ -114,10 +114,7 @@
     gtk-update-icon-cache -f "$out/share/icons/Softlight-Monochrome"
   '';
 in {
-  home.sessionVariables = {
-    NVIM_DARK_MODE = lib.mkForce "0";
-    NVIM_COLOURSCHEME = "dayfox";
-  };
+  imports = [./neovim-dayfox.nix];
   home.packages = [pkgs.nerd-fonts.jetbrains-mono waybarIcons];
   home.pointerCursor = {
     enable = true;
@@ -126,13 +123,6 @@ in {
     size = 24;
     gtk.enable = true;
     hyprcursor.enable = true;
-  };
-  # Lazy resets runtimepath/packpath, hiding Home Manager's plugin directory.
-  # It retains stdpath("data")/site: expose the theme there so both the existing
-  # NVIM_COLOURSCHEME hook and Telescope's colorscheme picker can find it.
-  xdg.dataFile = {
-    "nvim/site/colors".source = "${pkgs.vimPlugins.nightfox-nvim}/colors";
-    "nvim/site/lua/nightfox".source = "${pkgs.vimPlugins.nightfox-nvim}/lua/nightfox";
   };
 
   gtk = {

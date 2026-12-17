@@ -32,7 +32,7 @@
       pkgs = nixpkgs-26-05.legacyPackages.${system};
     };
 
-    homeModules = {
+    homeModules = rec {
       bash = {
         lib,
         pkgs,
@@ -45,6 +45,7 @@
       };
 
       neovim = ./user/modules/neovim.nix;
+      bash-and-editor = import ./user/modules/bash-and-editor.nix {inherit bash;};
     };
 
     lib = {
