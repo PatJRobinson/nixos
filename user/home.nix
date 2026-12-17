@@ -14,8 +14,6 @@
 
   softlight = theme == "softlight";
 
-  neovimLocal = false;
-
   codexWork = pkgs.writeShellScriptBin "codex-work" ''
     export CODEX_HOME="$HOME/.codex-work"
     ${pkgs.coreutils}/bin/mkdir -p -m 700 "$CODEX_HOME"
@@ -27,14 +25,6 @@
     if darkMode && !softlight
     then "Gruvbox Dark Hard"
     else "Gruvbox Light Hard";
-
-  neovimRepo = pkgs.fetchFromGitHub {
-    owner = "PatJRobinson";
-    repo = "kickstart.nvim";
-    # This revision includes the existing NVIM_COLOURSCHEME hook.
-    rev = "refs/heads/master";
-    sha256 = "sha256-09mmXMp7iT8uUEqJtoXmP8YFt+BhvhxDdtT9KJ25VC8=";
-  };
 
   zoteroRepo = pkgs.fetchFromGitHub {
     owner = "PatJRobinson";
@@ -66,7 +56,6 @@ in {
     # Example environment variables
     sessionVariables =
       {
-        EDITOR = "nvim";
         PAGER = "less";
         NVIM_DARK_MODE =
           if darkMode
@@ -119,8 +108,7 @@ in {
 
         tmux
       ]
-      ++ [codexPackage codexWork]
-      ++ pkgs.lib.optional neovimLocal neovim;
+      ++ [codexPackage codexWork];
 
     # OpenSSH rejects a config symlink into the group-writable Determinate Nix
     # store. Materialise Home Manager's generated config as a private file
@@ -192,9 +180,6 @@ in {
       }
       // pkgs.lib.optionalAttrs (sshCfg.enable or false) {
         ".ssh/config".force = true;
-      }
-      // pkgs.lib.optionalAttrs (!neovimLocal) {
-        ".config/nvim".source = neovimRepo;
       };
   };
 
@@ -294,18 +279,6 @@ in {
         '';
       };
 
-      neovim =
-        if neovimLocal
-        then {enable = false;}
-        else {
-          enable = true;
-          package = import ./neovim/package.nix {inherit pkgs;};
-          withRuby = false;
-          withPython3 = false;
-          plugins = with pkgs.vimPlugins; [
-            focus-nvim
-          ];
-        };
       # tmux = {
       #   enable = true;
       #   shell = "${pkgs.zsh}/bin/zsh";
@@ -331,6 +304,7 @@ in {
       ./modules/brave.nix
       ./modules/firefox.nix
       ./modules/obs.nix
+      ./modules/neovim.nix
     ]
     ++ pkgs.lib.optional softlight ./modules/softlight.nix
     ++ pkgs.lib.optionals (wm.type == "hypr") [

@@ -32,6 +32,21 @@
       pkgs = nixpkgs-26-05.legacyPackages.${system};
     };
 
+    homeModules = {
+      bash = {
+        lib,
+        pkgs,
+        ...
+      }: {
+        imports = [./user/modules/bash.nix];
+        _module.args.flylinePackage = lib.mkDefault flyline.packages.${pkgs.stdenv.hostPlatform.system}.flyline;
+        _module.args.enableFlyline = lib.mkDefault true;
+        programs.fzf.enable = true;
+      };
+
+      neovim = ./user/modules/neovim.nix;
+    };
+
     lib = {
       mkHostCfg = {
         hostName,
