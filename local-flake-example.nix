@@ -20,7 +20,7 @@
     # create config parameters
     hostCfg = config-builder.lib.mkHostCfg {
       inherit hostName hardwareConfigurationFile;
-      channel = "25.11";
+      channel = "26.11";
       flakePath = self.outPath;
       defaultUserName = userName;
       gpuSupport = "nvidia"; # or 'amd' or 'intel'

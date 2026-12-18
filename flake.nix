@@ -2,6 +2,10 @@
   description = "Nixos system configuration builder";
 
   inputs = {
+    nixpkgs-26-11.url = "github:nixos/nixpkgs/nixos-26.11";
+    home-manager-26-11.url = "github:nix-community/home-manager/release-26.11";
+    home-manager-26-11.inputs.nixpkgs.follows = "nixpkgs-26-11";
+
     nixpkgs-26-05.url = "github:nixos/nixpkgs/nixos-26.05";
     home-manager-26-05.url = "github:nix-community/home-manager/release-26.05";
     home-manager-26-05.inputs.nixpkgs.follows = "nixpkgs-26-05";
@@ -18,6 +22,8 @@
 
   outputs = {
     self,
+    nixpkgs-26-11,
+    home-manager-26-11,
     nixpkgs-26-05,
     home-manager-26-05,
     nixpkgs-unstable,
@@ -29,7 +35,7 @@
     system = "x86_64-linux";
   in {
     packages.${system}.neovim-terminal-yank = import ./user/neovim/package.nix {
-      pkgs = nixpkgs-26-05.legacyPackages.${system};
+      pkgs = nixpkgs-26-11.legacyPackages.${system};
     };
 
     homeModules = rec {
@@ -67,13 +73,17 @@
       }: {
         inherit hostName hardwareConfigurationFile channel flakePath defaultUserName gpuSupport theme hostParams firewallCfg extraModules extraPackageNames enableDocker enableObs flatpakConfig;
         hm =
-          if channel == "26.05"
+          if channel == "26.11"
+          then home-manager-26-11
+          else if channel == "26.05"
           then home-manager-26-05
           else if channel == "unstable"
           then home-manager-unstable
           else null;
         nixpkgs =
-          if channel == "26.05"
+          if channel == "26.11"
+          then nixpkgs-26-11
+          else if channel == "26.05"
           then nixpkgs-26-05
           else if channel == "unstable"
           then nixpkgs-unstable

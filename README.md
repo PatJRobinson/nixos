@@ -66,7 +66,7 @@ Defines system parameters:
 ```
 {
   hostName = "host";
-  channel = "25.11" | "unstable";
+  channel = "26.11" | "26.05" | "unstable";
   flakePath = self.outPath;
   gpuSupport = "nvidia" | "amd" | "intel" | null;
   theme = "softlight"; # optional; defaults to "softlight", or use "gruvbox"
