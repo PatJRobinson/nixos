@@ -91,7 +91,6 @@ in {
         alejandra
         bluetuith
         gdu
-        (import ./modules/rust-packages/keifu.nix {inherit pkgs;})
         heroic
         libreoffice-qt
         jq

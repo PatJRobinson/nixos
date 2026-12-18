@@ -33,6 +33,4 @@
     "rd.udev.log_level=3"
     "udev.log_level=3"
   ];
-
-  boot.initrd.verbose = false;
 }
