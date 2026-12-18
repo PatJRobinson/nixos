@@ -23,7 +23,7 @@ while true; do
     capacity=$(cat "$battery/capacity")
     [[ "$capacity" =~ ^[0-9]+$ ]] || continue
     found=true
-    if (( 10#$capacity <= 5 )); then
+    if (( 10#$capacity <= 7 )); then
       recovered=false
       if [[ -r "$battery/status" && $(cat "$battery/status") == Discharging ]]; then
         critical=true
@@ -39,7 +39,7 @@ while true; do
   if [[ "$recovered" == true ]]; then
     rm -f "$acknowledged"
   elif [[ "$critical" == true && ! -e "$acknowledged" ]]; then
-    echo "Internal battery at 5% or below; displaying fullscreen warning"
+    echo "Internal battery at 7% or below; displaying fullscreen warning"
     # Failed launches are retried; a successful overlay stays until dismissed.
     if battery-warning; then
       touch "$acknowledged"

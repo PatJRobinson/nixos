@@ -7,7 +7,7 @@
       "action": "true",
       "text": "BATTERY CRITICALLY LOW
 
-    5% or less remaining.
+    7% or less remaining.
     Connect your charger now.
 
     Escape to dismiss"
@@ -45,7 +45,7 @@ in {
 
   systemd.user.services.battery-warning = {
     Unit = {
-      Description = "Fullscreen warning when an internal battery reaches 5%";
+      Description = "Fullscreen warning when an internal battery reaches 7%";
       ConditionPathExistsGlob = "/sys/class/power_supply/*/capacity";
       PartOf = ["graphical-session.target"];
     };
