@@ -51,8 +51,8 @@ in {
     + "\n"
     + builtins.readFile ./calendar/eww.scss;
 
-  home.file.".config/hypr/hyprland.conf".text = lib.mkAfter ''
-    # A main-letter key plus the existing thumb modifier works well on Glove80.
-    bind = $mainMod, A, exec, ${toggle}/bin/calendar-toggle
+  home.file.".config/hypr/hyprland.lua".text = lib.mkAfter ''
+    -- A main-letter key plus the existing thumb modifier works well on Glove80.
+    hl.bind("ALT + A", hl.dsp.exec_cmd("${toggle}/bin/calendar-toggle"))
   '';
 }

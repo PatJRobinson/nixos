@@ -200,23 +200,16 @@ in {
       # Group app icons by workspace; retain the other modules and their actions.
       ".config/waybar/style.css".source = lib.mkForce ./softlight/waybar.css;
       ".config/waybar/config".source = lib.mkForce (pkgs.writeText "waybar-softlight-config" (builtins.toJSON waybarConfig));
-      ".config/hypr/hyprland.conf".text = lib.mkAfter ''
-        env = HYPRCURSOR_THEME,Softlight-Purple
-        env = XCURSOR_THEME,Softlight-Purple
-        # Softlight appearance; existing monitors, layouts, rules and bindings above.
-        general {
-            gaps_in = 0
-            gaps_out = 0
-            border_size = 1
-            col.active_border = rgb(${p.fg})
-            col.inactive_border = rgb(${p.surface})
-        }
-        decoration {
-            rounding = 0
-            shadow {
-                enabled = false
-            }
-        }
+      ".config/hypr/hyprland.lua".text = lib.mkAfter ''
+        hl.env("HYPRCURSOR_THEME", "Softlight-Purple")
+        hl.env("XCURSOR_THEME", "Softlight-Purple")
+        hl.config({
+            general = {
+                border_size = 1,
+                col = { active_border = "rgb(${p.fg})", inactive_border = "rgb(${p.surface})" },
+            },
+            decoration = { shadow = { enabled = false } },
+        })
       '';
       ".config/hypr/hyprlock.conf".source = lib.mkForce ./softlight/hyprlock.conf;
     };

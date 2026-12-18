@@ -56,8 +56,10 @@ in {
     };
   };
 
-  home.file.".config/hypr/hyprland.conf".text = lib.mkAfter ''
-    # The service exits without polling on hosts without an internal battery.
-    exec-once = ${start}/bin/battery-warning-start
+  home.file.".config/hypr/hyprland.lua".text = lib.mkAfter ''
+    -- The service exits without polling on hosts without an internal battery.
+    hl.on("hyprland.start", function()
+        hl.exec_cmd("${start}/bin/battery-warning-start")
+    end)
   '';
 }

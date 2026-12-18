@@ -34,8 +34,10 @@ in {
     };
   };
 
-  home.file.".config/hypr/hyprland.conf".text = lib.mkAfter ''
-    # Select the wallpaper before starting the session's single Hyprpaper instance.
-    exec-once = ${start}/bin/hyprpaper-start
+  home.file.".config/hypr/hyprland.lua".text = lib.mkAfter ''
+    -- Select the wallpaper before starting the session's single Hyprpaper instance.
+    hl.on("hyprland.start", function()
+        hl.exec_cmd("${start}/bin/hyprpaper-start")
+    end)
   '';
 }
