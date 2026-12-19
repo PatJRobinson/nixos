@@ -9,5 +9,9 @@
 
   # Enable networking
   networking.networkmanager.enable = true;
-  services.avahi.nssmdns4 = true;
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    openFirewall = true;
+  };
 }
