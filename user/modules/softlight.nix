@@ -8,7 +8,7 @@
   # Dayfox palette for browser and desktop surfaces.
   # Inspiration: https://github.com/mohsilas/softlight_rice
   p = {
-    bg = "f6f2ee";
+    bg = "f2e8da";
     surface = "e4dcd4";
     fg = "3d2b5a";
     muted = "837a72";
@@ -21,9 +21,12 @@
     purple = "6e33ce";
     cyan = "287980";
   };
+  wallpaperSvg = pkgs.writeText "softlight.svg" (
+    builtins.replaceStrings ["@background@"] [p.bg] (builtins.readFile ./softlight/wallpaper.svg)
+  );
   wallpaper = pkgs.runCommand "softlight-wallpaper" {nativeBuildInputs = [pkgs.librsvg];} ''
     mkdir -p "$out"
-    rsvg-convert -w 3840 -h 2160 ${./softlight/wallpaper.svg} -o "$out/softlight.png"
+    rsvg-convert -w 3840 -h 2160 ${wallpaperSvg} -o "$out/softlight.png"
   '';
   cursorTheme = import ./softlight/cursor.nix {
     inherit pkgs;
@@ -115,6 +118,15 @@
   '';
 in {
   imports = [./neovim-dayfox.nix];
+
+  # Set Dayfox's main background before it loads, leaving Kickstart unchanged.
+  xdg.dataFile."nvim/site/colors".source = lib.mkForce (pkgs.runCommand "softlight-colors" {} ''
+    colors=${pkgs.vimPlugins.nightfox-nvim}/colors
+    mkdir -p "$out"
+    cp -r "$colors"/* "$out/"
+    sed -i '1i lua require("nightfox").setup({ palettes = { dayfox = { bg1 = "#${p.bg}" } } })' "$out/dayfox.vim"
+  '');
+
   home.packages = [pkgs.nerd-fonts.jetbrains-mono waybarIcons];
   home.pointerCursor = {
     enable = true;
@@ -155,7 +167,7 @@ in {
         # Keep the Softlight background, with the previous Gruvbox Light Hard
         # foreground and ANSI palette for terminal text.
         theme = Gruvbox Light Hard
-        background = #f6f2ee
+        background = #${p.bg}
         font-family = JetBrainsMono Nerd Font
         font-size = 12
         background-opacity = 1

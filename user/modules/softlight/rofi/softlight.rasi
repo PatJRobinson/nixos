@@ -5,7 +5,7 @@
 }
 window {
     width: 560px;
-    background-color: #f6f2ee;
+    background-color: #f2e8da;
     border: 1px;
     border-color: #d3c7bb;
     border-radius: 14px;

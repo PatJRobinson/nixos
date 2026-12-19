@@ -2,7 +2,7 @@
   palette =
     if theme == "softlight"
     then {
-      bg = "#f6f2ee";
+      bg = "#f2e8da";
       fg = "#3d2b5a";
       muted = "#837a72";
       border = "#d3c7bb";

@@ -1,5 +1,5 @@
 /* Softlight / Dayfox. The existing Waybar config owns all module behavior. */
-@define-color bg #f6f2ee;
+@define-color bg #f2e8da;
 @define-color fg #3d2b5a;
 @define-color muted #837a72;
 @define-color surface #e4dcd4;
